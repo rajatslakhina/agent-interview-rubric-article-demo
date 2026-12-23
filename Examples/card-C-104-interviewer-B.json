@@ -1,0 +1,10 @@
+{
+  "interviewer": "Interviewer B",
+  "candidateID": "C-104",
+  "scores": [
+    { "dimension": "scoping",      "level": 2, "cites": [],     "note": "Asked for a plan, then let the agent choose the approach." },
+    { "dimension": "verification", "level": 3, "cites": [4],    "note": "" },
+    { "dimension": "judgment",     "level": 3, "cites": [5, 8], "note": "" },
+    { "dimension": "explanation",  "level": 4, "cites": [10],   "note": "" }
+  ]
+}

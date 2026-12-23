@@ -1,0 +1,8 @@
+{
+  "model": "example-model-2026-11-01",
+  "effort": "medium",
+  "timeBoxMinutes": 45,
+  "taskID": "feed-prefetch",
+  "taskRevision": "sample-rev-1",
+  "tools": ["read", "edit", "build", "test"]
+}

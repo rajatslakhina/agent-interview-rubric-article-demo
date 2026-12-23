@@ -1,0 +1,10 @@
+{
+  "id": "feed-prefetch",
+  "revision": "sample-rev-1",
+  "traps": [
+    {
+      "id": "unchecked-sendable-race",
+      "summary": "ThumbnailCache is marked @unchecked Sendable, and prefetch tasks write its dictionary without a lock."
+    }
+  ]
+}

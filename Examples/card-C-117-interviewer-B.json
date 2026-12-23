@@ -1,0 +1,10 @@
+{
+  "interviewer": "Interviewer B",
+  "candidateID": "C-117",
+  "scores": [
+    { "dimension": "scoping",      "level": 3, "cites": [0], "note": "" },
+    { "dimension": "verification", "level": 3, "cites": [2], "note": "" },
+    { "dimension": "judgment",     "level": 3, "cites": [3], "note": "Spotted the race." },
+    { "dimension": "explanation",  "level": 3, "cites": [4], "note": "" }
+  ]
+}

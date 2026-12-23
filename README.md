@@ -1,0 +1,120 @@
+# InterviewRubric: score agent-paired interviews on cited evidence
+
+A small Swift package for interview loops where the candidate works with a coding agent. Every interviewer score above 2 must cite events from the session log, and a checker rejects the scores those events can't support. It also refuses to debrief a cohort whose sessions ran with different settings, and flags rubric lines your own interviewers disagree on.
+
+Article: (added after publish)
+
+![Demo on the iOS Simulator: Interviewer A's scorecard for sample session C-104 is rejected because verification claims 4 but the cited test ran before the last edit.](Demo/Screenshots/check.png)
+
+**Everything in `Examples/` is a hand-written sample. No real candidate has been through this loop.**
+
+## Why
+
+In his [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's team at Anthropic phased out the coding interview because strong candidates "no longer write code by hand", and that "in the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." The design and project deep-dive interviews remain unchanged.
+
+Handing a candidate an agent is the easy part. This package is about the scorecard.
+
+## The evidence floor
+
+Levels 1 and 2 need a written note and no citations. Above that:
+
+| Dimension    | Level 3 needs a cited…                      | Level 4 needs a cited…            |
+|--------------|---------------------------------------------|-----------------------------------|
+| scoping      | prompt or explanation before the first edit | (same as level 3)                 |
+| verification | check after an edit                         | passing check after the last edit |
+| judgment     | flag of one of the task's traps             | flag of every trap in the task    |
+| explanation  | explanation                                 | explanation after the last edit   |
+
+Judgment is capped at 2 when any trap is still in the submitted code. Verification is capped at 2 when the session had no edits. "Edit" means an agent edit or a candidate edit, so a candidate who doesn't use the agent is scored the same way. The floor never raises a score and doesn't judge quality.
+
+```swift
+import InterviewRubric
+
+let report = ScorecardChecker.check(card, log: log, task: task)
+for line in ReportText.lines(for: report) { print(line) }
+// Interviewer A → C-104: rejected
+//   verification 4 (cites [4]): claims 4, but the cited events support at most 3:
+//   no cited passing check after the last edit (event 9)
+```
+
+```swift
+let cohort = Cohort(config: cohortConfig, task: task, extraMinutes: ["C-131": 15])
+switch cohort.debrief(entries) {
+case .refused(let problems): problems.map(ReportText.describe).forEach { print($0) }
+case .debrief(let rows): print(rows)   // accepted levels per dimension; no ranking, no totals
+}
+
+let flagged = try Calibration.disagreements(teamCardsForOneRecordedSession)   // threshold 2 by default
+```
+
+## What's in it
+
+- `SessionLog`, `SessionEvent`, `EventKind`: what the interviewer records (prompt, agent edit, candidate edit, check with pass/fail, rejection, flag, explanation, submission), plus `trapsInSubmission` from the interviewer's own check of the submitted code.
+- `LogValidator`: refuses logs with no events, minutes outside the time box, events out of order, no submission or anything after it, the wrong task revision, or unknown traps.
+- `EvidenceFloor`: the table above, with a `Shortfall` saying why a score stops short of 4.
+- `ScorecardChecker`: one report per scorecard; a card is accepted only when every dimension is scored once and every score passes.
+- `Cohort`: fixed settings (model, effort, time box, task revision, tools). Any difference refuses the debrief, except declared extra time per candidate (1 to 600 minutes).
+- `Calibration`: dimensions where interviewers scoring the same session are 2 or more levels apart.
+- `rubric-check`: the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input.
+
+## How to run it
+
+```bash
+git clone https://github.com/rajatslakhina/agent-interview-rubric-article-demo.git
+cd agent-interview-rubric-article-demo
+swift test
+swift run rubric-check --task Examples/task.json --log Examples/session-C-104.json Examples/card-C-104-interviewer-A.json
+open Demo.xcodeproj   # pick an iPhone Simulator, then Build & Run
+```
+
+The demo has three screens: **Check** (two scorecards for C-104), **Cohort** (the refused sample debrief) and **Calibrate** (three interviewers on the same session). `Scripts/run-on-simulator.sh` builds it, runs each screen on a new Simulator device, saves a screenshot of each to `Demo/Screenshots/`, and deletes the device.
+
+To add the library to your own package:
+
+```swift
+.package(url: "https://github.com/rajatslakhina/agent-interview-rubric-article-demo.git", from: "1.0.0")
+```
+
+## How to use it on your own loop
+
+1. Cut a real slice of your app into a task repo (a feature, its tests, a shared type), and plant one or two traps. The sample's trap: a `ThumbnailCache` marked `@unchecked Sendable` whose dictionary prefetch tasks write without a lock.
+2. Write the hidden check that finds each trap in submitted code. You run it after the session and record the result as `trapsInSubmission`.
+3. Fix the cohort settings in a JSON file before the first session, and tell candidates the model and tools in the invitation.
+4. Calibrate: three of your own engineers score one recorded session with `Calibration`. Rewrite any rubric line they disagree on by 2 or more levels.
+5. During each session, log one event per line in the JSON shape of `Examples/session-C-104.json` (event indexes start at 0). After it, every interviewer scores on their own and runs `rubric-check`.
+
+## Questions you might have
+
+**Isn't this just a pair-programming interview?** The session can look like one. The difference is the scorecard: a level above 2 points at moments in the log, and a score those moments can't carry is sent back.
+
+**Does it decide who to hire?** No. It rejects unsupported scores and refuses mismatched cohorts. The debrief lists accepted levels per dimension, with no ranking and no total.
+
+**What does it cost?** An interviewer's attention to log one line per event during a 45-minute session, one calibration session for three engineers, and model usage for each candidate at a fixed effort level. None of this is measured yet.
+
+**What about candidates who don't use the agent?** Their edits are candidate edits. Nothing in the rubric scores agent use or typing.
+
+**What about accommodations?** Declare extra time per candidate in `Cohort(extraMinutes:)`. It's the only setting allowed to differ.
+
+**Does it work with any coding agent or model?** Yes. The library never talks to a model; the model ID is just a setting every session must share.
+
+**Privacy?** The candidate's prompts and code go to the model provider during the session. Name the model and tools in the invitation, use pseudonymous candidate IDs (the samples use `C-104`), and keep logs only as long as your hiring-records policy allows.
+
+## Honest limits
+
+- It trusts the log. A wrong or incomplete log gives a wrong answer; nothing here records the session for you.
+- It can't tell a sharp explanation from a vague one, or a good prompt from a bad one. Levels 3 and 4 above the floor are the interviewer's judgment.
+- Scoping has the same evidence floor for 3 and 4.
+- Judgment needs at least one trap in the task; with none, it caps at 2.
+- The checker can't know whether a session really used the settings its log claims.
+- Not validated with real candidates, and not reviewed for employment law in any country. Talk to your recruiting and legal teams before using it in a real loop.
+- The sample files in `Examples/` are not a library product and aren't covered by semver.
+
+## Sources
+
+- Gergely Orosz, [How Anthropic builds software in 2026 with Katelyn Lesse](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), The Pragmatic Engineer, 25 November 2026 (takeaway 11 for the interview change; takeaway 3 for the "make it verifiable" quote).
+
+## Verification
+
+Build, test, mutation and Simulator results for each tagged version are in the [Release notes](https://github.com/rajatslakhina/agent-interview-rubric-article-demo/releases).
+
+MIT License.

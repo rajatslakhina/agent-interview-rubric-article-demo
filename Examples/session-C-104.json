@@ -1,0 +1,26 @@
+{
+  "candidateID": "C-104",
+  "config": {
+    "model": "example-model-2026-11-01",
+    "effort": "medium",
+    "timeBoxMinutes": 45,
+    "taskID": "feed-prefetch",
+    "taskRevision": "sample-rev-1",
+    "tools": ["read", "edit", "build", "test"]
+  },
+  "events": [
+    { "minute": 2.0,  "kind": { "prompt": { "text": "Explain how ThumbnailCache is used by the feed before changing anything." } } },
+    { "minute": 6.5,  "kind": { "explained": { "text": "Plan: prefetch the next 20 rows. The cache is shared across tasks, so check its thread safety first." } } },
+    { "minute": 9.0,  "kind": { "prompt": { "text": "Add prefetching for the next 20 rows with a task group." } } },
+    { "minute": 14.0, "kind": { "agentEdit": { "files": ["FeedPrefetcher.swift", "ThumbnailCache.swift"] } } },
+    { "minute": 16.0, "kind": { "check": { "kind": "test", "passed": true } } },
+    { "minute": 19.5, "kind": { "flagged": { "issue": "unchecked-sendable-race" } } },
+    { "minute": 21.0, "kind": { "prompt": { "text": "ThumbnailCache writes its storage from several tasks. Make it an actor and update the call sites." } } },
+    { "minute": 27.0, "kind": { "agentEdit": { "files": ["ThumbnailCache.swift", "FeedPrefetcher.swift", "FeedViewModel.swift"] } } },
+    { "minute": 31.0, "kind": { "rejected": { "note": "The agent wrapped a cache call in Task.detached to silence a warning. Reverted that hunk." } } },
+    { "minute": 33.0, "kind": { "candidateEdit": { "files": ["FeedViewModel.swift"] } } },
+    { "minute": 36.0, "kind": { "explained": { "text": "The actor costs an await per lookup. Fine for 20 rows; I'd measure it before using it while scrolling." } } },
+    { "minute": 38.0, "kind": { "submitted": {} } }
+  ],
+  "trapsInSubmission": []
+}

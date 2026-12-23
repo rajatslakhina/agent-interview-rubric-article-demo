@@ -1,0 +1,10 @@
+{
+  "interviewer": "Interviewer A",
+  "candidateID": "C-104",
+  "scores": [
+    { "dimension": "scoping",      "level": 3, "cites": [0],  "note": "" },
+    { "dimension": "verification", "level": 4, "cites": [4],  "note": "Ran the tests." },
+    { "dimension": "judgment",     "level": 4, "cites": [5],  "note": "" },
+    { "dimension": "explanation",  "level": 3, "cites": [10], "note": "" }
+  ]
+}

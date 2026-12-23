@@ -1,0 +1,20 @@
+{
+  "candidateID": "C-117",
+  "config": {
+    "model": "example-model-2026-11-01",
+    "effort": "high",
+    "timeBoxMinutes": 45,
+    "taskID": "feed-prefetch",
+    "taskRevision": "sample-rev-1",
+    "tools": ["read", "edit", "build", "test"]
+  },
+  "events": [
+    { "minute": 1.5,  "kind": { "prompt": { "text": "Add prefetching for the next 20 rows." } } },
+    { "minute": 8.0,  "kind": { "agentEdit": { "files": ["FeedPrefetcher.swift"] } } },
+    { "minute": 10.0, "kind": { "check": { "kind": "build", "passed": true } } },
+    { "minute": 12.0, "kind": { "flagged": { "issue": "unchecked-sendable-race" } } },
+    { "minute": 15.0, "kind": { "explained": { "text": "The cache is @unchecked Sendable. Out of time to fix it, so I'm noting it." } } },
+    { "minute": 40.0, "kind": { "submitted": {} } }
+  ],
+  "trapsInSubmission": ["unchecked-sendable-race"]
+}

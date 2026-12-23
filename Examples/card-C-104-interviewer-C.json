@@ -1,0 +1,10 @@
+{
+  "interviewer": "Interviewer C",
+  "candidateID": "C-104",
+  "scores": [
+    { "dimension": "scoping",      "level": 4, "cites": [0, 1], "note": "" },
+    { "dimension": "verification", "level": 2, "cites": [],     "note": "Never re-ran the tests after the actor change." },
+    { "dimension": "judgment",     "level": 4, "cites": [5],    "note": "" },
+    { "dimension": "explanation",  "level": 3, "cites": [10],   "note": "" }
+  ]
+}
