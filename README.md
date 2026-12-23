@@ -10,7 +10,7 @@ Article: (added after publish)
 
 ## Why
 
-In a [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's platform engineering team at Anthropic phased out its coding interview. In the write-up's words, strong candidates "no longer write code by hand", and "in the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." The write-up adds: "The design (architecture) and project deepdive interviews remain unchanged."
+In a [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's platform engineering team at Anthropic phased out its coding interview. The write-up's summary: "Candidates who crushed other interviews were starting to fail the coding one because they no longer write code by hand." It adds: "In the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." The write-up adds: "The design (architecture) and project deepdive interviews remain unchanged."
 
 This package covers the scoring side of such an interview.
 
@@ -51,10 +51,10 @@ let flagged = try Calibration.disagreements(teamCardsForOneRecordedSession)   //
 ## What's in it
 
 - `SessionLog`, `SessionEvent`, `EventKind`: what the logger records (prompt, agent edit, candidate edit, check with pass/fail, rejection, flag, explanation, submission), plus `trapsInSubmission` from your own check of the submitted code.
-- `LogValidator`: refuses logs with no events, minutes outside the time box, events out of order, no submission or anything after it, the wrong task revision, or unknown traps.
+- `LogValidator`: refuses logs with no events, a time box under 1 minute, minutes outside the time box, events out of order, no submission, a second submission or anything after it, the wrong task or task revision, or unknown traps.
 - `EvidenceFloor`: the table above, with a `Shortfall` saying why a score stops short of 4.
 - `ScorecardChecker`: one report per scorecard. A card is accepted only when the log is valid, the card is for the log's candidate, every dimension is scored once, and every score passes.
-- `Cohort`: settings fixed up front (model, effort, time box, task revision, tools). Any difference in a log refuses the debrief, except extra time declared per candidate (1 to 600 minutes).
+- `Cohort`: settings fixed up front (model, effort, time box, task revision, tools). Any difference in a log refuses the debrief, except extra time declared per candidate (1 to 600 minutes). An empty cohort, or the same interviewer's scorecard twice for one candidate, is refused too.
 - `Calibration`: dimensions where two or more interviewers scoring the same session gave levels 2 or more apart. It compares the levels as given, before the checker, because a rubric line people read differently is the thing to find. It refuses fewer than two scorecards and levels outside 1–4.
 - `rubric-check` (`RubricCheckArguments` parses its arguments): the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input.
 
@@ -65,6 +65,7 @@ git clone https://github.com/rajatslakhina/agent-interview-rubric-article-demo.g
 cd agent-interview-rubric-article-demo
 swift test
 swift run rubric-check --task Examples/task.json --log Examples/session-C-104.json Examples/card-C-104-interviewer-A.json
+# exits 1: Interviewer A's verification 4 is rejected
 open Demo.xcodeproj   # pick an iPhone Simulator, then Build & Run
 ```
 
@@ -113,6 +114,8 @@ targets: [
 
 ## Honest limits
 
+- The repo doesn't include an interview task: no feed app, no planted race, and no check that finds the race in submitted code. You write those. No agent has been run on the sample task, so I don't know how often one fixes the race unprompted.
+- If the agent fixes the trap unprompted, the candidate has no trap left to flag, so judgment can't reach 4 for them.
 - It trusts the log. Whoever logs can leave things out, and nothing here records the session for you.
 - The cohort gate compares the settings each log records; it can't see what actually ran.
 - Any passing check counts toward 4, even a build that can't catch the trap, and whether the candidate or the agent started it.

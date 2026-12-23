@@ -62,6 +62,10 @@ public enum ReportText {
         switch problem {
         case .taskMismatch:
             return "the cohort settings name a different task or revision"
+        case .noCandidates:
+            return "no candidates to debrief"
+        case .duplicateScorecard(let id, let interviewer):
+            return "\(interviewer) has more than one scorecard for \(id)"
         case .duplicateCandidate(let id):
             return "\(id) appears twice"
         case .invalidAccommodation(let id, let minutes):

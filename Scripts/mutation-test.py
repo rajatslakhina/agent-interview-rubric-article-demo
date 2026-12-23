@@ -5,8 +5,8 @@ Each pattern must occur exactly once in its file (checked before any run),
 so a refactor that moves code makes this script fail loudly instead of
 silently testing nothing. Restores every file afterwards.
 
-Not mutated, as equivalent: in EvidenceFloor, `i < $0` (scoping),
-`i > first` and `i > last` (verification) and `$0 > last` flipped to `>=`:
+Not mutated, as equivalent: in EvidenceFloor, `i < $0` (scoping) flipped
+to `<=`, and `i > first`, `i > last` (verification) and `$0 > last` flipped to `>=`:
 the index equal to an edit's index is that edit, which is never a prompt,
 check or explanation, so no input can tell the two versions apart.
 A mutant that doesn't compile is reported as BUILD-FAIL and isn't a kill.
@@ -72,6 +72,8 @@ MUTANTS = [
     (K, "problems.append(.invalidLog(candidate: id, problems: logProblems))\n                continue", "problems.append(.invalidLog(candidate: id, problems: logProblems))"),
     (K, "if entry.cards.isEmpty { problems.append(.noScorecards(candidate: id)) }", ""),
     (K, "if !report.accepted {", "if report.accepted {"),
+    (K, "if entries.isEmpty { problems.append(.noCandidates) }", ""),
+    (K, "if !interviewers.insert(card.interviewer).inserted {", "if false {"),
     (K, "if extra < 1 || extra > 600 {", "if extra < 0 || extra > 600 {"),
     (K, "if extra < 1 || extra > 600 {", "if extra < 1 || extra >= 600 {"),
     (K, "expected.timeBoxMinutes += extra", "expected.timeBoxMinutes += 0"),

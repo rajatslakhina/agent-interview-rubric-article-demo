@@ -69,11 +69,17 @@ final class CohortTests: XCTestCase {
         config.taskRevision = "r9"
         let mismatched = Cohort(config: config, task: F.task)
         guard case .refused(let p1) = mismatched.debrief([]) else { return XCTFail() }
-        XCTAssertEqual(p1, [.taskMismatch])
+        XCTAssertEqual(p1, [.taskMismatch, .noCandidates])
         config = F.config
         config.taskID = "other"
         guard case .refused(let p0) = Cohort(config: config, task: F.task).debrief([]) else { return XCTFail() }
-        XCTAssertEqual(p0, [.taskMismatch])
+        XCTAssertEqual(p0, [.taskMismatch, .noCandidates])
+        XCTAssertEqual(Cohort(config: F.config, task: F.task).debrief([]), .refused([.noCandidates]))
+        let card = F.fullCard([], interviewer: "X")
+        XCTAssertEqual(Cohort(config: F.config, task: F.task).debrief([CohortEntry(log: F.log([F.prompt]), cards: [card, card])]),
+                       .refused([.duplicateScorecard(candidate: "C-1", interviewer: "X")]))
+        XCTAssertEqual(ReportText.describe(Cohort.Problem.duplicateScorecard(candidate: "C-1", interviewer: "X")),
+                       "X has more than one scorecard for C-1")
 
         let cohort = Cohort(config: F.config, task: F.task)
         let log = F.log([F.prompt])

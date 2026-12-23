@@ -30,6 +30,10 @@ public struct Cohort: Hashable, Sendable {
     public enum Problem: Hashable, Sendable {
         /// The cohort's own config names a different task or revision.
         case taskMismatch
+        /// Nothing to debrief: an empty cohort never passes.
+        case noCandidates
+        /// The same interviewer's scorecard appears twice for one candidate.
+        case duplicateScorecard(candidate: String, interviewer: String)
         case duplicateCandidate(String)
         /// Extra time outside 1 to 600 minutes.
         case invalidAccommodation(candidate: String, minutes: Int)
@@ -61,6 +65,7 @@ public struct Cohort: Hashable, Sendable {
         if config.taskID != task.id || config.taskRevision != task.revision {
             problems.append(.taskMismatch)
         }
+        if entries.isEmpty { problems.append(.noCandidates) }
         var seen: Set<String> = []
         var rows: [Row] = []
         for entry in entries {
@@ -83,7 +88,12 @@ public struct Cohort: Hashable, Sendable {
             }
             if entry.cards.isEmpty { problems.append(.noScorecards(candidate: id)) }
             var levels: [RubricDimension: [Int]] = [:]
+            var interviewers: Set<String> = []
             for card in entry.cards {
+                if !interviewers.insert(card.interviewer).inserted {
+                    problems.append(.duplicateScorecard(candidate: id, interviewer: card.interviewer))
+                    continue
+                }
                 let report = ScorecardChecker.check(card, log: entry.log, task: task)
                 if !report.accepted {
                     problems.append(.rejectedScorecard(candidate: id, interviewer: card.interviewer))
