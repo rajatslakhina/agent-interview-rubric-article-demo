@@ -2,7 +2,7 @@
 
 A small Swift package for interview loops where the candidate works with a coding agent. Every interviewer score above 2 (on a 1–4 scale) must cite events from the session log, and a checker rejects the scores those events can't support. It also refuses to debrief a cohort whose logs record different session settings, and flags rubric lines your own interviewers disagree on.
 
-Article: (added after publish)
+Article: [Anthropic's Platform Team Phased Out the Coding Interview. Here's the Agent-Paired Loop I'd Run for iOS.](https://medium.com/@er.rajatlakhina/anthropics-platform-team-phased-out-the-coding-interview-here-s-the-loop-i-d-run-for-ios-b9d4ae56d423) (Medium)
 
 ![Demo on the iOS Simulator: Interviewer A's scorecard for sample session C-104 is rejected because verification claims 4 but the cited test ran before the last edit.](Demo/Screenshots/check.png)
 
