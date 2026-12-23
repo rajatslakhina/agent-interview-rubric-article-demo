@@ -113,6 +113,9 @@ final class EvidenceFloorTests: XCTestCase {
         let log = F.log([F.prompt, F.agentEdit])
         XCTAssertEqual(level(.scoping, [-1, 99], log), 2)
         XCTAssertEqual(level(.scoping, [-1, 0, 99], log), 4)
+        for d in RubricDimension.allCases {
+            XCTAssertEqual(level(d, [log.events.count], log), 2, "the index one past the end is out of range")
+        }
     }
 }
 
