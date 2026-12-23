@@ -3,9 +3,12 @@ import SwiftUI
 
 @main
 struct DemoApp: App {
+    /// Loaded once at launch, not every time the scene is re-evaluated.
+    private let model = DemoModel.load()
+
     var body: some Scene {
         WindowGroup {
-            ContentView(model: DemoModel.load(), initialScreen: DemoScreen.fromLaunchArguments())
+            ContentView(model: model, initialScreen: DemoScreen.fromLaunchArguments())
                 .onAppear { DemoScreen.markRendered() }
         }
     }

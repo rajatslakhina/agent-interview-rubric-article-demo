@@ -23,8 +23,9 @@ public enum ReportText {
         case .noCheckAfterAnEdit: return "no cited check after an edit"
         case .noPassingCheckAfterLastEdit(let i): return "no cited passing check after the last edit (event \(i))"
         case .trapInSubmission(let ids): return "still in the submitted code: " + ids.joined(separator: ", ")
-        case .noTrapFlagged: return "no cited flag of a task trap"
+        case .noTrapFlagOrRejection: return "no cited trap flag or rejection of an agent change"
         case .notEveryTrapFlagged(let ids): return "traps not flagged: " + ids.joined(separator: ", ")
+        case .noTrapsInTask: return "the task has no traps, so judgment can't reach 4"
         case .noExplanation: return "no cited explanation"
         case .noExplanationAfterLastEdit(let i): return "no cited explanation after the last edit (event \(i))"
         }

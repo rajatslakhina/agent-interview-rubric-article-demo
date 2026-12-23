@@ -42,6 +42,8 @@ final class CohortTests: XCTestCase {
             .configMismatch(candidate: "C-117", fields: ["effort"]),
             .rejectedScorecard(candidate: "C-117", interviewer: "Interviewer B")
         ]))
+        XCTAssertEqual(ReportText.describe(Cohort.Problem.configMismatch(candidate: "C-117", fields: ["effort"])),
+                       "C-117 ran with different settings: effort")
     }
 
     func testDebriefKeepsInputOrderAndSortsLevels() {

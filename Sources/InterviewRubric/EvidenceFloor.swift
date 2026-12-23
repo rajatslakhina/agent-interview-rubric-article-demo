@@ -8,8 +8,10 @@ public enum Shortfall: Hashable, Sendable {
     /// Event index of the last edit.
     case noPassingCheckAfterLastEdit(lastEdit: Int)
     case trapInSubmission([String])
-    case noTrapFlagged
+    case noTrapFlagOrRejection
     case notEveryTrapFlagged(missing: [String])
+    /// Level 4 needs every trap flagged, so a task without traps can't reach it.
+    case noTrapsInTask
     case noExplanation
     case noExplanationAfterLastEdit(lastEdit: Int)
 }
@@ -24,12 +26,14 @@ public enum Shortfall: Hashable, Sendable {
 /// |--------------|---------------------------------------------|---------------------------------------|
 /// | scoping      | prompt or explanation before the first edit | (same as level 3)                     |
 /// | verification | check after an edit                         | passing check after the last edit     |
-/// | judgment     | flag of one of the task's traps             | flag of every trap in the task        |
+/// | judgment     | trap flag, or rejection of an agent change  | flag of every trap in the task        |
 /// | explanation  | explanation                                 | explanation after the last edit       |
 ///
 /// Judgment is capped at 2 when any trap is still in the submitted code,
 /// however many flags were cited. Verification is capped at 2 when the
 /// session had no edits. "Edit" means an agent edit or a candidate edit.
+/// Any passing check counts for verification, including a build that
+/// can't catch the trap. A flag counts only when its issue is a trap ID.
 public enum EvidenceFloor {
     /// The highest level (2, 3 or 4) the cited events support, and why it
     /// isn't 4 (nil when it is). Citations outside the log are ignored here;
@@ -69,7 +73,12 @@ public enum EvidenceFloor {
                 if case .flagged(let issue) = events[i].kind, trapIDs.contains(issue) { return issue }
                 return nil
             })
-            guard !flagged.isEmpty else { return (2, .noTrapFlagged) }
+            let rejected = cited.contains { i in
+                if case .rejected = events[i].kind { return true }
+                return false
+            }
+            guard !flagged.isEmpty || rejected else { return (2, .noTrapFlagOrRejection) }
+            guard !trapIDs.isEmpty else { return (3, .noTrapsInTask) }
             let missing = trapIDs.subtracting(flagged).sorted()
             return missing.isEmpty ? (4, nil) : (3, .notEveryTrapFlagged(missing: missing))
 

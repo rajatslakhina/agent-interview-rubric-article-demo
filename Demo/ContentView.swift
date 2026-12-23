@@ -134,9 +134,15 @@ struct CohortScreen: View {
                         .font(.footnote)
                 }
             case .debrief(let rows):
-                Section("Debrief") {
+                Section("Debrief: accepted levels") {
                     ForEach(rows, id: \.candidateID) { row in
-                        Text(row.candidateID)
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(row.candidateID).bold()
+                            ForEach(RubricDimension.allCases, id: \.self) { d in
+                                Text("\(d.rawValue): " + (row.levels[d] ?? []).map(String.init).joined(separator: ", "))
+                                    .font(.callout)
+                            }
+                        }
                     }
                 }
             case nil:
@@ -153,6 +159,7 @@ struct CalibrateScreen: View {
         List {
             Section {
                 Text("Three of your own engineers score the same recorded session before the rubric meets a candidate. "
+                     + "This compares the levels they gave, before the checker; here it reuses the C-104 sample cards. "
                      + sampleNote)
                     .font(.footnote).foregroundStyle(.secondary)
             }

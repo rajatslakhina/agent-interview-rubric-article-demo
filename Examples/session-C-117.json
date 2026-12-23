@@ -13,7 +13,7 @@
     { "minute": 8.0,  "kind": { "agentEdit": { "files": ["FeedPrefetcher.swift"] } } },
     { "minute": 10.0, "kind": { "check": { "kind": "build", "passed": true } } },
     { "minute": 12.0, "kind": { "flagged": { "issue": "unchecked-sendable-race" } } },
-    { "minute": 15.0, "kind": { "explained": { "text": "The cache is @unchecked Sendable. Out of time to fix it, so I'm noting it." } } },
+    { "minute": 39.0, "kind": { "explained": { "text": "The cache is @unchecked Sendable and has a race. I didn't fix it in this session, so I'm noting it." } } },
     { "minute": 40.0, "kind": { "submitted": {} } }
   ],
   "trapsInSubmission": ["unchecked-sendable-race"]

@@ -83,6 +83,11 @@ final class CheckerTests: XCTestCase {
         let card = try F.load(Scorecard.self, "card-C-104-interviewer-A.json")
         let report = ScorecardChecker.check(card, log: log, task: task)
         XCTAssertFalse(report.accepted)
+        XCTAssertEqual(log.events.count, 12)
+        XCTAssertEqual(log.events.indices.filter { log.events[$0].kind.isEdit }, [3, 7, 9])
+        XCTAssertEqual([4, 7, 9].map { log.events[$0].minute }, [16, 27, 33])
+        XCTAssertEqual(log.events[4].kind, .check(kind: .test, passed: true))
+        XCTAssertEqual(card.scores[1].note, "Ran the tests.")
         let problem = ScoreProblem.unsupported(claimed: 4, supported: 3, because: .noPassingCheckAfterLastEdit(lastEdit: 9))
         XCTAssertEqual(report.scores.map(\.problems), [[], [problem], [], []])
         XCTAssertEqual(ReportText.describe(problem),
@@ -102,6 +107,9 @@ final class CheckerTests: XCTestCase {
         let task = try F.load(InterviewTask.self, "task.json")
         let log = try F.load(SessionLog.self, "session-C-117.json")
         let card = try F.load(Scorecard.self, "card-C-117-interviewer-B.json")
+        XCTAssertEqual(log.events[3].minute, 12)
+        XCTAssertEqual(log.events[3].kind, .flagged(issue: "unchecked-sendable-race"))
+        XCTAssertEqual(log.events.last?.minute, 40)
         let report = ScorecardChecker.check(card, log: log, task: task)
         XCTAssertEqual(report.scores.map(\.problems), [[], [], [.unsupported(claimed: 3, supported: 2, because: .trapInSubmission(["unchecked-sendable-race"]))], []])
     }

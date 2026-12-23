@@ -70,6 +70,18 @@ final class EvidenceFloorTests: XCTestCase {
         XCTAssertEqual(level(.judgment, [0, 0], log), 3, "citing one flag twice")
     }
 
+    func testACitedRejectionSupportsJudgmentThreeButNotFour() {
+        let log = F.log([.rejected(note: "reverted a Task.detached"), .flagged(issue: "race"), .flagged(issue: "empty-test")])
+        XCTAssertEqual(level(.judgment, [0], log), 3)
+        XCTAssertEqual(level(.judgment, [0, 1], log), 3)
+        XCTAssertEqual(level(.judgment, [0, 1, 2], log), 4)
+        XCTAssertEqual(level(.judgment, [0], F.log([.rejected(note: "r")], traps: ["race"])), 2,
+                       "a shipped trap still caps judgment at 2")
+        XCTAssertEqual(level(.judgment, [1], F.log([F.explained, .rejected(note: "r")])), 3)
+        XCTAssertEqual(level(.judgment, [0], F.log([F.explained, .rejected(note: "r")])), 2,
+                       "an explanation isn't a rejection")
+    }
+
     func testJudgmentCapsAtTwoWhenATrapShipped() {
         let log = F.log([.flagged(issue: "race"), .flagged(issue: "empty-test")], traps: ["empty-test"])
         XCTAssertEqual(level(.judgment, [0, 1], log), 2)
@@ -78,6 +90,9 @@ final class EvidenceFloorTests: XCTestCase {
     func testJudgmentNeedsATrapInTheTask() {
         let noTraps = InterviewTask(id: "t", revision: "r1", traps: [])
         XCTAssertEqual(level(.judgment, [0], F.log([.flagged(issue: "race")]), task: noTraps), 2)
+        let rejection = F.log([.rejected(note: "r")])
+        XCTAssertEqual(EvidenceFloor.assess(.judgment, cites: [0], log: rejection, task: noTraps).level, 3)
+        XCTAssertEqual(EvidenceFloor.assess(.judgment, cites: [0], log: rejection, task: noTraps).shortfall, .noTrapsInTask)
     }
 
     // MARK: explanation
@@ -115,7 +130,7 @@ final class ShortfallTests: XCTestCase {
         XCTAssertEqual(shortfall(.verification, [], log), .noCheckAfterAnEdit)
         XCTAssertEqual(shortfall(.verification, [2], log), .noPassingCheckAfterLastEdit(lastEdit: 4))
         XCTAssertEqual(shortfall(.verification, [0], F.log([F.passingTest])), .noEdits)
-        XCTAssertEqual(shortfall(.judgment, [], log), .noTrapFlagged)
+        XCTAssertEqual(shortfall(.judgment, [], log), .noTrapFlagOrRejection)
         XCTAssertEqual(shortfall(.judgment, [3], log), .notEveryTrapFlagged(missing: ["empty-test"]))
         XCTAssertEqual(shortfall(.judgment, [3], F.log([.flagged(issue: "race")], traps: ["race"])),
                        .trapInSubmission(["race"]))
