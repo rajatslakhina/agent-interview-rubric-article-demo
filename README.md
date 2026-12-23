@@ -16,7 +16,7 @@ This package covers the scoring side of such an interview.
 
 ## The evidence floor
 
-Levels 1 and 2 need a written note and no citations. Above that:
+Levels 1 and 2 need a written note; citations are optional. Above that:
 
 | Dimension    | Level 3 needs a cited…                      | Level 4 needs a cited…            |
 |--------------|---------------------------------------------|-----------------------------------|
@@ -56,7 +56,7 @@ let flagged = try Calibration.disagreements(teamCardsForOneRecordedSession)   //
 - `ScorecardChecker`: one report per scorecard. A card is accepted only when the log is valid, the card is for the log's candidate, every dimension is scored once, and every score passes.
 - `Cohort`: settings fixed up front (model, effort, time box, task revision, tools). Any difference in a log refuses the debrief and names the differing `SessionSetting`s, except extra time declared per candidate (1 to 600 minutes). An empty cohort, a cohort time box outside 1 to 10,000 minutes, or the same interviewer's scorecard twice for one candidate is refused too.
 - `Calibration`: dimensions where two or more interviewers scoring the same session gave levels 2 or more apart. It compares the levels as given, before the checker, because a rubric line people read differently is the thing to find. It refuses fewer than two scorecards and levels outside 1–4.
-- `rubric-check` (`RubricCheckArguments` parses its arguments): the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input.
+- `rubric-check` (`RubricCheckArguments` parses its arguments): the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input. A log that decodes but fails validation rejects every card (exit 1). Every score needs a `cites` key; `note` may be left out.
 
 ## How to run it
 
@@ -88,7 +88,7 @@ targets: [
 
 1. Cut a real slice of your app into a task repo (a feature, its tests, a shared type), and plant one or two traps. The sample's trap: a `ThumbnailCache` marked `@unchecked Sendable` whose dictionary prefetch tasks write without a lock. Rotate traps regularly; they leak.
 2. Write the hidden check that finds each trap in submitted code. Run it after the session and record the result as `trapsInSubmission`.
-3. Fix the cohort settings in a JSON file before the first session. In the invitation, tell candidates the model and tools, that the session is logged (and recorded, if it is), what's kept and for how long, and get consent where the law requires it. Offer a way to do the task without the agent, logged with the cohort's settings (the agent simply goes unused), or run that candidate in a separate cohort.
+3. Fix the cohort settings in a JSON file before the first session. In the invitation, tell candidates the model and tools, that the session is logged (and recorded, if it is), what's kept and for how long, and get consent where the law requires it. Offer a way to do the task without the agent, logged with the cohort's settings (the agent simply goes unused), or run that candidate in a separate cohort. The non-agent route keeps the same time box and can reach judgment 3 only through a trap flag (there's no agent change to reject); decide with recruiting whether it needs its own cohort or extra time.
 4. Calibrate: three of your own engineers score one recorded session with `Calibration`. Rewrite any rubric line they disagree on by 2 or more levels.
 5. During each session, a second interviewer (or a screen recording reviewed afterwards) logs one event per line in the JSON shape of `Examples/session-C-104.json`. Event indexes start at 0. When the candidate names a trap, log the trap's ID from the task (`"flagged": { "issue": "unchecked-sendable-race" }`); free text earns nothing. If the agent fixes a trap and the candidate names it, log that flag with the trap ID too. After the session, every interviewer scores on their own and runs `rubric-check`.
 
@@ -104,7 +104,7 @@ targets: [
 
 **What about candidates who don't use the agent, or who know a different agent better?** Their edits are candidate edits, and nothing scores agent use or typing. Familiarity with your chosen agent still helps some candidates; say which one you use in the invitation.
 
-**Do the same settings give every candidate the same session?** No. The same agent can behave differently twice; one candidate's agent might fix the race unprompted. Then judgment can't reach 4, and reaches 3 only through a cited rejection of some other agent change.
+**Do the same settings give every candidate the same session?** No. The same agent can behave differently twice; one candidate's agent might fix the race unprompted. Then judgment still reaches 3 or 4 if the candidate names the race in the agent's change (logged with the trap ID), or 3 through a cited rejection of some other agent change; otherwise it stays at 2.
 
 **What about accommodations?** Only extra time can be declared (`Cohort(extraMinutes:)`). Any other accommodation, such as different tools, puts that candidate outside the cohort gate: debrief them as a separate cohort and agree it with your recruiting team, rather than refusing the accommodation.
 
@@ -115,7 +115,7 @@ targets: [
 ## Honest limits
 
 - The repo doesn't include an interview task: no feed app, no planted race, and no check that finds the race in submitted code. You write those. No agent has been run on the sample task, so I don't know how often one fixes the race unprompted.
-- If the agent fixes the trap unprompted, the candidate has no trap left to flag: judgment can't reach 4, and reaches 3 only through a cited rejection of some other agent change.
+- If the agent fixes the trap unprompted, judgment still reaches 3 or 4 if the candidate names the race in the agent's change (logged with the trap ID), or 3 through a cited rejection of some other agent change; otherwise it stays at 2.
 - Any logged rejection of an agent change counts toward judgment 3; the checker can't tell a needed rejection from a needless one. A rejection logged before any agent edit makes the log invalid.
 - For scoping, any cited prompt or explanation before the first edit meets the floor for both 3 and 4, so the checker barely constrains it.
 - Citations are positions in the log's event list. Never edit a log after scorecards cite it: the indexes would shift.

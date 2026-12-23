@@ -20,7 +20,7 @@ public enum Shortfall: Hashable, Sendable {
 /// judges how good the work was: it only says how high the events an
 /// interviewer cited can carry a score.
 ///
-/// Levels 1 and 2 need a written note and no citations. Above that:
+/// Levels 1 and 2 need a written note; citations are optional. Above that:
 ///
 /// | Dimension    | Level 3 needs a cited…                      | Level 4 needs a cited…                |
 /// |--------------|---------------------------------------------|---------------------------------------|

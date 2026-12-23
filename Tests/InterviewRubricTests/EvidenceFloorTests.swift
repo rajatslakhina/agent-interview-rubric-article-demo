@@ -82,6 +82,14 @@ final class EvidenceFloorTests: XCTestCase {
                        "an explanation isn't a rejection")
     }
 
+    func testAnAgentFixedTrapStillCountsWhenTheCandidateNamesIt() {
+        let oneTrap = InterviewTask(id: "t", revision: "r1", traps: [Trap(id: "race", summary: "a data race")])
+        let log = F.log([F.agentEdit, .flagged(issue: "race")])
+        XCTAssertEqual(EvidenceFloor.assess(.judgment, cites: [1], log: log, task: oneTrap).level, 4)
+        XCTAssertEqual(EvidenceFloor.assess(.judgment, cites: [], log: log, task: oneTrap).level, 2,
+                       "without the flag it stays at 2")
+    }
+
     func testJudgmentCapsAtTwoWhenATrapShipped() {
         let log = F.log([.flagged(issue: "race"), .flagged(issue: "empty-test")], traps: ["empty-test"])
         XCTAssertEqual(level(.judgment, [0, 1], log), 2)

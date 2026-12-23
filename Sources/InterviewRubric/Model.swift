@@ -136,6 +136,17 @@ public struct Score: Codable, Hashable, Sendable {
         self.cites = cites
         self.note = note
     }
+
+    private enum CodingKeys: String, CodingKey { case dimension, level, cites, note }
+
+    /// `note` may be left out of the JSON; it decodes as "".
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        dimension = try c.decode(RubricDimension.self, forKey: .dimension)
+        level = try c.decode(Int.self, forKey: .level)
+        cites = try c.decode([Int].self, forKey: .cites)
+        note = try c.decodeIfPresent(String.self, forKey: .note) ?? ""
+    }
 }
 
 public struct Scorecard: Codable, Hashable, Sendable {

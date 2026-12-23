@@ -239,6 +239,16 @@ final class FileTests: XCTestCase {
         }
     }
 
+    func testNoteMayBeOmittedButCitesMayNot() throws {
+        let score = try RubricFiles.decode(Score.self, from: Data(#"{"dimension":"scoping","level":3,"cites":[0]}"#.utf8), name: "s")
+        XCTAssertEqual(score, Score(dimension: .scoping, level: 3, cites: [0], note: ""))
+        let noted = try RubricFiles.decode(Score.self, from: Data(#"{"dimension":"scoping","level":2,"cites":[],"note":"n"}"#.utf8), name: "s")
+        XCTAssertEqual(noted.note, "n")
+        XCTAssertThrowsError(try RubricFiles.decode(Score.self, from: Data(#"{"dimension":"scoping","level":3}"#.utf8), name: "s"))
+        let back = try JSONDecoder().decode(Score.self, from: JSONEncoder().encode(noted))
+        XCTAssertEqual(back, noted)
+    }
+
     func testEmptyAndInvalidFilesAreErrors() {
         XCTAssertThrowsError(try RubricFiles.decode(Scorecard.self, from: Data(), name: "e.json")) {
             XCTAssertEqual($0 as? LoadError, .emptyFile("e.json"))
