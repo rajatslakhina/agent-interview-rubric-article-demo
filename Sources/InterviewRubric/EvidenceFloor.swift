@@ -32,8 +32,9 @@ public enum Shortfall: Hashable, Sendable {
 /// Judgment is capped at 2 when any trap is still in the submitted code,
 /// however many flags were cited. Verification is capped at 2 when the
 /// session had no edits. "Edit" means an agent edit or a candidate edit.
-/// Any passing check counts for verification, including a build that
-/// can't catch the trap. A flag counts only when its issue is a trap ID.
+/// Any passing check counts toward 4, even a build that can't catch the
+/// trap, and whoever started it: the candidate or the agent. A flag counts
+/// only when its issue is one of the task's trap IDs.
 public enum EvidenceFloor {
     /// The highest level (2, 3 or 4) the cited events support, and why it
     /// isn't 4 (nil when it is). Citations outside the log are ignored here;

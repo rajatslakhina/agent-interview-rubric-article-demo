@@ -18,6 +18,9 @@ public struct Disagreement: Hashable, Sendable {
 
 public enum CalibrationError: Error, Hashable, Sendable {
     case noScorecards
+    /// One scorecard has nothing to disagree with.
+    case tooFewScorecards(Int)
+    case levelOutOfRange(interviewer: String, level: Int)
     /// Calibration compares scorecards for one recorded session only.
     case mixedCandidates([String])
     case thresholdTooSmall(Int)
@@ -31,11 +34,17 @@ public enum Calibration {
     public static func disagreements(_ cards: [Scorecard], threshold: Int = 2) throws -> [Disagreement] {
         guard threshold >= 1 else { throw CalibrationError.thresholdTooSmall(threshold) }
         guard !cards.isEmpty else { throw CalibrationError.noScorecards }
+        guard cards.count >= 2 else { throw CalibrationError.tooFewScorecards(cards.count) }
         let candidates = Set(cards.map(\.candidateID))
         guard candidates.count == 1 else { throw CalibrationError.mixedCandidates(candidates.sorted()) }
         var interviewers: Set<String> = []
         for card in cards where !interviewers.insert(card.interviewer).inserted {
             throw CalibrationError.duplicateInterviewer(card.interviewer)
+        }
+        for card in cards {
+            for score in card.scores where score.level < 1 || score.level > 4 {
+                throw CalibrationError.levelOutOfRange(interviewer: card.interviewer, level: score.level)
+            }
         }
 
         var found: [Disagreement] = []

@@ -9,22 +9,7 @@ func fail(_ message: String) -> Never {
     exit(2)
 }
 
-/// Splits the arguments into the task file, the log file and the scorecards.
-func parse(_ arguments: [String]) -> (task: String, log: String, cards: [String])? {
-    var rest = arguments
-    var task: String?
-    var log: String?
-    for flag in ["--task", "--log"] {
-        guard let i = rest.firstIndex(of: flag), i + 1 < rest.count else { return nil }
-        let path = rest[i + 1]
-        rest.removeSubrange(i...(i + 1))
-        if flag == "--task" { task = path } else { log = path }
-    }
-    guard let task, let log, !rest.isEmpty else { return nil }
-    return (task, log, rest)
-}
-
-guard let paths = parse(Array(CommandLine.arguments.dropFirst())) else {
+guard let paths = RubricCheckArguments.parse(Array(CommandLine.arguments.dropFirst())) else {
     fail("usage: rubric-check --task task.json --log session.json card.json [card.json ...]")
 }
 

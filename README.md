@@ -10,7 +10,7 @@ Article: (added after publish)
 
 ## Why
 
-In a [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's platform engineering team at Anthropic phased out its coding interview. In the write-up's words, strong candidates "no longer write code by hand", and "in the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." The team's design and project deep-dive interviews stay as they were.
+In a [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's platform engineering team at Anthropic phased out its coding interview. In the write-up's words, strong candidates "no longer write code by hand", and "in the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." The write-up adds: "The design (architecture) and project deepdive interviews remain unchanged."
 
 This package covers the scoring side of such an interview.
 
@@ -25,7 +25,7 @@ Levels 1 and 2 need a written note and no citations. Above that:
 | judgment     | trap flag, or rejection of an agent change  | flag of every trap in the task    |
 | explanation  | explanation                                 | explanation after the last edit   |
 
-Judgment is capped at 2 when any trap is still in the submitted code, whether or not the candidate flagged it. Verification is capped at 2 when the session had no edits. "Edit" means an agent edit or a candidate edit, so a candidate who doesn't use the agent is scored the same way. The floor never raises a score and doesn't judge quality.
+Judgment is capped at 2 when any trap is still in the submitted code, whether or not the candidate flagged it. Verification is capped at 2 when the session had no edits. Any passing check counts toward 4, even a build that can't catch the trap, and whether the candidate or the agent started it. "Edit" means an agent edit or a candidate edit, so a candidate who doesn't use the agent is scored the same way. The floor never raises a score and doesn't judge quality.
 
 ```swift
 import InterviewRubric
@@ -33,14 +33,16 @@ import InterviewRubric
 let report = ScorecardChecker.check(card, log: log, task: task)
 for line in ReportText.lines(for: report) { print(line) }
 // Interviewer A → C-104: rejected
+//   scoping 3 (cites [0]): ok
 //   verification 4 (cites [4]): claims 4, but the cited events support at most 3: no cited passing check after the last edit (event 9)
+//   …
 ```
 
 ```swift
 let cohort = Cohort(config: cohortConfig, task: task, extraMinutes: ["C-131": 15])
 switch cohort.debrief(entries) {
 case .refused(let problems): problems.map(ReportText.describe).forEach { print($0) }
-case .debrief(let rows): print(rows)   // accepted levels per dimension; no ranking, no totals
+case .debrief(let rows): print(rows)   // Cohort.Outcome: accepted levels per dimension; no ranking, no totals
 }
 
 let flagged = try Calibration.disagreements(teamCardsForOneRecordedSession)   // threshold 2 by default
@@ -53,8 +55,8 @@ let flagged = try Calibration.disagreements(teamCardsForOneRecordedSession)   //
 - `EvidenceFloor`: the table above, with a `Shortfall` saying why a score stops short of 4.
 - `ScorecardChecker`: one report per scorecard. A card is accepted only when the log is valid, the card is for the log's candidate, every dimension is scored once, and every score passes.
 - `Cohort`: settings fixed up front (model, effort, time box, task revision, tools). Any difference in a log refuses the debrief, except extra time declared per candidate (1 to 600 minutes).
-- `Calibration`: dimensions where interviewers scoring the same session gave levels 2 or more apart. It compares the levels as given, before the checker, because a rubric line people read differently is the thing to find.
-- `rubric-check`: the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input.
+- `Calibration`: dimensions where two or more interviewers scoring the same session gave levels 2 or more apart. It compares the levels as given, before the checker, because a rubric line people read differently is the thing to find. It refuses fewer than two scorecards and levels outside 1–4.
+- `rubric-check` (`RubricCheckArguments` parses its arguments): the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input.
 
 ## How to run it
 
@@ -66,7 +68,7 @@ swift run rubric-check --task Examples/task.json --log Examples/session-C-104.js
 open Demo.xcodeproj   # pick an iPhone Simulator, then Build & Run
 ```
 
-The demo has three screens, picked with the segmented control: **Check** (two scorecards for C-104), **Cohort** (the refused sample debrief) and **Calibrate** (the three C-104 sample cards, reused as a calibration run). `Scripts/run-on-simulator.sh` builds it, opens each screen on a new Simulator device with a `-screen` launch argument, saves a screenshot of each to `Demo/Screenshots/`, and deletes the device.
+The demo has three screens: **Check** (two scorecards for C-104), **Cohort** (the refused sample debrief) and **Calibrate** (the three C-104 sample cards, reused as a calibration run). `Scripts/run-on-simulator.sh` builds it, opens each screen on a new Simulator device with a `-screen` launch argument, saves a screenshot of each to `Demo/Screenshots/`, and deletes the device. When you run it by hand, the segmented control at the top switches screens; the script doesn't tap it.
 
 To add the library to your own package:
 
@@ -85,15 +87,15 @@ targets: [
 
 1. Cut a real slice of your app into a task repo (a feature, its tests, a shared type), and plant one or two traps. The sample's trap: a `ThumbnailCache` marked `@unchecked Sendable` whose dictionary prefetch tasks write without a lock. Rotate traps regularly; they leak.
 2. Write the hidden check that finds each trap in submitted code. Run it after the session and record the result as `trapsInSubmission`.
-3. Fix the cohort settings in a JSON file before the first session. Tell candidates the model and tools in the invitation, and offer a way to do the task without the agent.
+3. Fix the cohort settings in a JSON file before the first session. In the invitation, tell candidates the model and tools, that the session is logged (and recorded, if it is), what's kept and for how long, and get consent where the law requires it. Offer a way to do the task without the agent, logged with the cohort's settings (the agent simply goes unused), or run that candidate in a separate cohort.
 4. Calibrate: three of your own engineers score one recorded session with `Calibration`. Rewrite any rubric line they disagree on by 2 or more levels.
 5. During each session, a second interviewer (or a screen recording reviewed afterwards) logs one event per line in the JSON shape of `Examples/session-C-104.json`. Event indexes start at 0. When the candidate names a trap, log the trap's ID from the task (`"flagged": { "issue": "unchecked-sendable-race" }`); free text earns nothing. After the session, every interviewer scores on their own and runs `rubric-check`.
 
 ## Questions you might have
 
-**Isn't this just a pair-programming interview?** Same session shape. Each level above 2 must point at logged events, and a score those events can't carry is sent back.
+**Isn't this just a pair-programming interview?** The session, mostly. What's added is a scorecard whose higher levels are checked against the session log.
 
-**How is it different from a behaviourally anchored rating scale, or the scorecard in my applicant tracking system?** It is a behaviourally anchored scale. The anchors point at logged events a program can check, so "ran the tests" has to name the run.
+**How is it different from a behaviourally anchored rating scale, or the scorecard in my applicant tracking system?** It's a behaviourally anchored scale whose anchors are event types in the log (see the table), so `rubric-check` can test each one. It can sit alongside your tracking system's scorecard.
 
 **Does it decide who to hire?** No. It rejects unsupported scores and refuses mismatched cohorts. The debrief lists accepted levels per dimension, with no ranking and no total.
 
@@ -107,13 +109,13 @@ targets: [
 
 **Does it work with any coding agent or model?** Yes. The library never talks to a model; the model ID is just a setting every session must share.
 
-**Privacy?** The candidate's prompts and code go to the model provider during the session: check its data retention and training settings first. The task repo is a slice of your own code, so the provider and the candidate see it. Use pseudonymous candidate IDs (the samples use `C-104`), remember that free-text prompts and explanations in a log can still identify someone, and keep logs only as long as your hiring-records policy allows.
+**Privacy?** Tell candidates in the invitation that the session is logged (and recorded, if it is), what's kept and for how long, and get consent where the law requires it. The candidate's prompts and code go to the model provider during the session: check its data retention and training settings first. The task repo is a slice of your own code, so the provider and the candidate see it. Use pseudonymous candidate IDs (the samples use `C-104`), remember that free-text prompts and explanations in a log can still identify someone, and keep logs only as long as your hiring-records policy allows.
 
 ## Honest limits
 
 - It trusts the log. Whoever logs can leave things out, and nothing here records the session for you.
 - The cohort gate compares the settings each log records; it can't see what actually ran.
-- Any check counts for verification, including a passing build that can't catch the trap.
+- Any passing check counts toward 4, even a build that can't catch the trap, and whether the candidate or the agent started it.
 - It can't tell a sharp explanation from a vague one, or a good prompt from a bad one. Scoping has the same evidence floor for 3 and 4, so that difference is the interviewer's call.
 - A flag counts only when its issue is one of the task's trap IDs. Judgment needs at least one trap in the task to reach 4.
 - Only extra time can be declared as an accommodation.

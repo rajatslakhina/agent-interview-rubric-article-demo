@@ -100,7 +100,11 @@ struct ScoreRow: View {
     }
 
     var citeText: String {
-        result.score.cites.isEmpty ? "none" : result.score.cites.map(String.init).joined(separator: ", ")
+        switch result.score.cites.count {
+        case 0: return "none"
+        case 1: return "event \(result.score.cites[0])"
+        default: return "events " + result.score.cites.map(String.init).joined(separator: ", ")
+        }
     }
 }
 

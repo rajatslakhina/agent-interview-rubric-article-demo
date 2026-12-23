@@ -49,14 +49,14 @@ public struct Cohort: Hashable, Sendable {
         }
     }
 
-    public enum Result: Hashable, Sendable {
+    public enum Outcome: Hashable, Sendable {
         /// Every session matched the cohort settings and every scorecard was
         /// accepted. Rows keep the input order: there is no ranking or total.
         case debrief([Row])
         case refused([Problem])
     }
 
-    public func debrief(_ entries: [CohortEntry]) -> Result {
+    public func debrief(_ entries: [CohortEntry]) -> Outcome {
         var problems: [Problem] = []
         if config.taskID != task.id || config.taskRevision != task.revision {
             problems.append(.taskMismatch)

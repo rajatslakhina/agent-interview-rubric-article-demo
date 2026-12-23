@@ -42,7 +42,7 @@ enum DemoScreen: String, CaseIterable, Identifiable {
 struct DemoModel {
     var log: SessionLog?
     var reports: [CardReport] = []
-    var cohortResult: Cohort.Result?
+    var cohortResult: Cohort.Outcome?
     var cohortConfig: SessionConfig?
     var disagreements: [Disagreement] = []
     var error: String?

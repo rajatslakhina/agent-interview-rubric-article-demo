@@ -27,6 +27,8 @@ final class CohortTests: XCTestCase {
 
     func testSampleCohortIsRefusedWithEveryReason() throws {
         let task = try F.load(InterviewTask.self, "task.json")
+        XCTAssertEqual(try F.load(SessionConfig.self, "cohort-config.json").effort, "medium")
+        XCTAssertEqual(try F.load(SessionLog.self, "session-C-117.json").config.effort, "high")
         let cohort = Cohort(config: try F.load(SessionConfig.self, "cohort-config.json"), task: task)
         let result = cohort.debrief([
             CohortEntry(log: try F.load(SessionLog.self, "session-C-104.json"), cards: [
@@ -103,7 +105,7 @@ final class CohortTests: XCTestCase {
     }
 
     func testAccommodationBounds() {
-        func result(_ extra: Int, box: Int) -> Cohort.Result {
+        func result(_ extra: Int, box: Int) -> Cohort.Outcome {
             var c = F.config
             c.timeBoxMinutes = box
             return Cohort(config: F.config, task: F.task, extraMinutes: ["C-1": extra])
@@ -135,6 +137,7 @@ final class CalibrationTests: XCTestCase {
         XCTAssertEqual(found.map(\.lowest), [2, 2])
         XCTAssertEqual(found.map(\.highest), [4, 4])
         XCTAssertEqual(found.first?.levels, ["Interviewer A": 3, "Interviewer B": 2, "Interviewer C": 4])
+        XCTAssertEqual(found.last?.levels, ["Interviewer A": 4, "Interviewer B": 3, "Interviewer C": 2])
     }
 
     func testThresholdBoundary() throws {
@@ -160,6 +163,31 @@ final class CalibrationTests: XCTestCase {
         XCTAssertThrowsError(try Calibration.disagreements([F.card([]), F.card([])])) {
             XCTAssertEqual($0 as? CalibrationError, .duplicateInterviewer("I"))
         }
+        XCTAssertThrowsError(try Calibration.disagreements([F.card([])])) {
+            XCTAssertEqual($0 as? CalibrationError, .tooFewScorecards(1))
+        }
+        for bad in [0, 5] {
+            let cards = [F.card([Score(dimension: .scoping, level: 2, cites: [])], interviewer: "X"),
+                         F.card([Score(dimension: .scoping, level: bad, cites: [])], interviewer: "Y")]
+            XCTAssertThrowsError(try Calibration.disagreements(cards)) {
+                XCTAssertEqual($0 as? CalibrationError, .levelOutOfRange(interviewer: "Y", level: bad))
+            }
+        }
+        let edges = [F.card([Score(dimension: .scoping, level: 1, cites: [])], interviewer: "X"),
+                     F.card([Score(dimension: .scoping, level: 4, cites: [])], interviewer: "Y")]
+        XCTAssertEqual(try Calibration.disagreements(edges).count, 1, "levels 1 and 4 are in range")
+    }
+}
+
+final class ArgumentTests: XCTestCase {
+    func testParse() {
+        let full = RubricCheckArguments.parse(["--task", "t.json", "--log", "l.json", "a.json", "b.json"])
+        XCTAssertEqual(full, RubricCheckArguments(task: "t.json", log: "l.json", cards: ["a.json", "b.json"]))
+        XCTAssertEqual(RubricCheckArguments.parse(["a.json", "--log", "l.json", "--task", "t.json"]),
+                       RubricCheckArguments(task: "t.json", log: "l.json", cards: ["a.json"]), "flags anywhere")
+        XCTAssertNil(RubricCheckArguments.parse(["--task", "t.json", "--log", "l.json"]), "no scorecards")
+        XCTAssertNil(RubricCheckArguments.parse(["a.json", "--log", "l.json", "--task"]), "--task without a value")
+        XCTAssertNil(RubricCheckArguments.parse(["--task", "t.json", "a.json"]), "no --log")
     }
 }
 

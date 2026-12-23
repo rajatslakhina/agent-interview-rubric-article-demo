@@ -9,14 +9,16 @@ Not mutated, as equivalent: in EvidenceFloor, `i < $0` (scoping),
 `i > first` and `i > last` (verification) and `$0 > last` flipped to `>=`:
 the index equal to an edit's index is that edit, which is never a prompt,
 check or explanation, so no input can tell the two versions apart.
-Usage: python3 Scripts/mutation-test.py   (exit 0 only if every mutant is killed)
+A mutant that doesn't compile is reported as BUILD-FAIL and isn't a kill.
+Usage: python3 Scripts/mutation-test.py   (exit 0 only if every mutant compiles and is killed)
 """
 import pathlib, subprocess, sys, time
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 S = "Sources/InterviewRubric/"
-V, E, C, K, B, M, L = (S + f for f in ["LogValidator.swift", "EvidenceFloor.swift", "ScorecardChecker.swift",
-                                       "Cohort.swift", "Calibration.swift", "Model.swift", "Loading.swift"])
+V, E, C, K, B, M, L, A = (S + f for f in ["LogValidator.swift", "EvidenceFloor.swift", "ScorecardChecker.swift",
+                                          "Cohort.swift", "Calibration.swift", "Model.swift", "Loading.swift",
+                                          "CommandLine.swift"])
 MUTANTS = [
     (V, "if box < 1 {", "if box < 0 {"),
     (V, "if !m.isFinite || m < 0 || m > Double(box) {", "if m < 0 || m > Double(box) {"),
@@ -90,6 +92,13 @@ MUTANTS = [
     (B, "if highest - lowest >= threshold {", "if highest - lowest > threshold {"),
     (B, "if let score = card.scores.first(where: { $0.dimension == dimension }) {", "if let score = card.scores.first(where: { $0.dimension != dimension }) {"),
     (L, "guard !data.isEmpty else { throw LoadError.emptyFile(name) }", ""),
+    (E, "$0 >= 0 && $0 < events.count", "$0 >= 0 && $0 <= events.count"),
+    (V, "if i > 0, m < log.events[i - 1].minute {", "if i >= 0, m < log.events[i - 1].minute {"),
+    (B, "guard cards.count >= 2 else", "guard cards.count >= 1 else"),
+    (B, "where score.level < 1 || score.level > 4 {", "where score.level < 0 || score.level > 4 {"),
+    (B, "where score.level < 1 || score.level > 4 {", "where score.level < 1 || score.level > 5 {"),
+    (A, "guard let i = rest.firstIndex(of: flag), i + 1 < rest.count else { return nil }", "guard let i = rest.firstIndex(of: flag), i + 1 <= rest.count else { return nil }"),
+    (A, "guard let task, let log, !rest.isEmpty else { return nil }", "guard let task, let log else { return nil }"),
 ]
 
 
@@ -116,8 +125,12 @@ def main() -> int:
         original = f.read_text()
         f.write_text(original.replace(old, new, 1))
         try:
-            r = subprocess.run(["swift", "test"], cwd=ROOT, capture_output=True, text=True, timeout=600)
-            status = "killed" if r.returncode != 0 else "SURVIVED"
+            b = subprocess.run(["swift", "build", "--build-tests"], cwd=ROOT, capture_output=True, text=True, timeout=600)
+            if b.returncode != 0:
+                status = "BUILD-FAIL"  # not a kill: the mutant must compile to count
+            else:
+                r = subprocess.run(["swift", "test"], cwd=ROOT, capture_output=True, text=True, timeout=600)
+                status = "killed" if r.returncode != 0 else "SURVIVED"
         except subprocess.TimeoutExpired:
             status = "SURVIVED (timeout)"
         finally:
