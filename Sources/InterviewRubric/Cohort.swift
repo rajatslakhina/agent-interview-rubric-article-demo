@@ -32,12 +32,14 @@ public struct Cohort: Hashable, Sendable {
         case taskMismatch
         /// Nothing to debrief: an empty cohort never passes.
         case noCandidates
+        /// The cohort's own time box is outside 1 to 10,000 minutes.
+        case invalidTimeBox(Int)
         /// The same interviewer's scorecard appears twice for one candidate.
         case duplicateScorecard(candidate: String, interviewer: String)
         case duplicateCandidate(String)
         /// Extra time outside 1 to 600 minutes.
         case invalidAccommodation(candidate: String, minutes: Int)
-        case configMismatch(candidate: String, fields: [String])
+        case configMismatch(candidate: String, fields: [SessionSetting])
         case invalidLog(candidate: String, problems: [LogProblem])
         case noScorecards(candidate: String)
         case rejectedScorecard(candidate: String, interviewer: String)
@@ -66,6 +68,8 @@ public struct Cohort: Hashable, Sendable {
             problems.append(.taskMismatch)
         }
         if entries.isEmpty { problems.append(.noCandidates) }
+        let boxIsValid = config.timeBoxMinutes >= 1 && config.timeBoxMinutes <= 10_000
+        if !boxIsValid { problems.append(.invalidTimeBox(config.timeBoxMinutes)) }
         var seen: Set<String> = []
         var rows: [Row] = []
         for entry in entries {
@@ -75,7 +79,7 @@ public struct Cohort: Hashable, Sendable {
             if let extra = extraMinutes[id] {
                 if extra < 1 || extra > 600 {
                     problems.append(.invalidAccommodation(candidate: id, minutes: extra))
-                } else {
+                } else if boxIsValid {
                     expected.timeBoxMinutes += extra
                 }
             }

@@ -1,5 +1,10 @@
 import Foundation
 
+/// One field of `SessionConfig`, as reported when two configs differ.
+public enum SessionSetting: String, Codable, Hashable, Sendable, CaseIterable {
+    case model, effort, timeBoxMinutes, taskID, taskRevision, tools
+}
+
 /// The settings every candidate in a cohort must share: the same model,
 /// effort level, time box, task revision and tools. Pin a dated model ID,
 /// not an alias that can move between two candidates' sessions.
@@ -23,14 +28,14 @@ public struct SessionConfig: Codable, Hashable, Sendable {
 
     /// Names of the fields that differ from `other`, in declaration order.
     /// Tools are compared as a set, so their order doesn't matter.
-    public func differences(from other: SessionConfig) -> [String] {
-        var fields: [String] = []
-        if model != other.model { fields.append("model") }
-        if effort != other.effort { fields.append("effort") }
-        if timeBoxMinutes != other.timeBoxMinutes { fields.append("timeBoxMinutes") }
-        if taskID != other.taskID { fields.append("taskID") }
-        if taskRevision != other.taskRevision { fields.append("taskRevision") }
-        if Set(tools) != Set(other.tools) { fields.append("tools") }
+    public func differences(from other: SessionConfig) -> [SessionSetting] {
+        var fields: [SessionSetting] = []
+        if model != other.model { fields.append(.model) }
+        if effort != other.effort { fields.append(.effort) }
+        if timeBoxMinutes != other.timeBoxMinutes { fields.append(.timeBoxMinutes) }
+        if taskID != other.taskID { fields.append(.taskID) }
+        if taskRevision != other.taskRevision { fields.append(.taskRevision) }
+        if Set(tools) != Set(other.tools) { fields.append(.tools) }
         return fields
     }
 }

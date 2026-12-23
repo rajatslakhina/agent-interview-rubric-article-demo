@@ -10,7 +10,7 @@ Article: (added after publish)
 
 ## Why
 
-In a [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's platform engineering team at Anthropic phased out its coding interview. The write-up's summary: "Candidates who crushed other interviews were starting to fail the coding one because they no longer write code by hand." It adds: "In the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." The write-up adds: "The design (architecture) and project deepdive interviews remain unchanged."
+In a [Pragmatic Engineer write-up of 25 November 2026](https://newsletter.pragmaticengineer.com/p/how-anthropic-builds-software-in), Gergely Orosz reports that Katelyn Lesse's platform engineering team at Anthropic phased out its coding interview. The write-up's summary: "Candidates who crushed other interviews were starting to fail the coding one because they no longer write code by hand." It adds: "In the absence of a set replacement, the team is actively experimenting with interviews conducted together with coding agents." And it notes: "The design (architecture) and project deepdive interviews remain unchanged."
 
 This package covers the scoring side of such an interview.
 
@@ -51,10 +51,10 @@ let flagged = try Calibration.disagreements(teamCardsForOneRecordedSession)   //
 ## What's in it
 
 - `SessionLog`, `SessionEvent`, `EventKind`: what the logger records (prompt, agent edit, candidate edit, check with pass/fail, rejection, flag, explanation, submission), plus `trapsInSubmission` from your own check of the submitted code.
-- `LogValidator`: refuses logs with no events, a time box under 1 minute, minutes outside the time box, events out of order, no submission, a second submission or anything after it, the wrong task or task revision, or unknown traps.
+- `LogValidator`: refuses logs with no events, a time box under 1 minute, minutes outside the time box, events out of order, no submission, a second submission or anything after it, the wrong task or task revision, unknown traps, or a rejection logged before any agent edit.
 - `EvidenceFloor`: the table above, with a `Shortfall` saying why a score stops short of 4.
 - `ScorecardChecker`: one report per scorecard. A card is accepted only when the log is valid, the card is for the log's candidate, every dimension is scored once, and every score passes.
-- `Cohort`: settings fixed up front (model, effort, time box, task revision, tools). Any difference in a log refuses the debrief, except extra time declared per candidate (1 to 600 minutes). An empty cohort, or the same interviewer's scorecard twice for one candidate, is refused too.
+- `Cohort`: settings fixed up front (model, effort, time box, task revision, tools). Any difference in a log refuses the debrief and names the differing `SessionSetting`s, except extra time declared per candidate (1 to 600 minutes). An empty cohort, a cohort time box outside 1 to 10,000 minutes, or the same interviewer's scorecard twice for one candidate is refused too.
 - `Calibration`: dimensions where two or more interviewers scoring the same session gave levels 2 or more apart. It compares the levels as given, before the checker, because a rubric line people read differently is the thing to find. It refuses fewer than two scorecards and levels outside 1–4.
 - `rubric-check` (`RubricCheckArguments` parses its arguments): the checker for your own JSON files. Exit 0 if every card is accepted, 1 if any is rejected, 2 for bad arguments or input.
 
@@ -90,13 +90,13 @@ targets: [
 2. Write the hidden check that finds each trap in submitted code. Run it after the session and record the result as `trapsInSubmission`.
 3. Fix the cohort settings in a JSON file before the first session. In the invitation, tell candidates the model and tools, that the session is logged (and recorded, if it is), what's kept and for how long, and get consent where the law requires it. Offer a way to do the task without the agent, logged with the cohort's settings (the agent simply goes unused), or run that candidate in a separate cohort.
 4. Calibrate: three of your own engineers score one recorded session with `Calibration`. Rewrite any rubric line they disagree on by 2 or more levels.
-5. During each session, a second interviewer (or a screen recording reviewed afterwards) logs one event per line in the JSON shape of `Examples/session-C-104.json`. Event indexes start at 0. When the candidate names a trap, log the trap's ID from the task (`"flagged": { "issue": "unchecked-sendable-race" }`); free text earns nothing. After the session, every interviewer scores on their own and runs `rubric-check`.
+5. During each session, a second interviewer (or a screen recording reviewed afterwards) logs one event per line in the JSON shape of `Examples/session-C-104.json`. Event indexes start at 0. When the candidate names a trap, log the trap's ID from the task (`"flagged": { "issue": "unchecked-sendable-race" }`); free text earns nothing. If the agent fixes a trap and the candidate names it, log that flag with the trap ID too. After the session, every interviewer scores on their own and runs `rubric-check`.
 
 ## Questions you might have
 
 **Isn't this just a pair-programming interview?** The session, mostly. What's added is a scorecard whose higher levels are checked against the session log.
 
-**How is it different from a behaviourally anchored rating scale, or the scorecard in my applicant tracking system?** It's a behaviourally anchored scale whose anchors are event types in the log (see the table), so `rubric-check` can test each one. It can sit alongside your tracking system's scorecard.
+**How is it different from a behaviourally anchored rating scale, or the scorecard in my applicant tracking system?** It's that kind of scale. The table above lists the log events behind each level, which is what lets `rubric-check` test them. It can sit alongside your tracking system's scorecard.
 
 **Does it decide who to hire?** No. It rejects unsupported scores and refuses mismatched cohorts. The debrief lists accepted levels per dimension, with no ranking and no total.
 
@@ -104,9 +104,9 @@ targets: [
 
 **What about candidates who don't use the agent, or who know a different agent better?** Their edits are candidate edits, and nothing scores agent use or typing. Familiarity with your chosen agent still helps some candidates; say which one you use in the invitation.
 
-**Do the same settings give every candidate the same session?** No. The same agent can behave differently twice; one candidate's agent might fix the race unprompted. Judgment can still reach 3 through a rejected agent change.
+**Do the same settings give every candidate the same session?** No. The same agent can behave differently twice; one candidate's agent might fix the race unprompted. Then judgment can't reach 4, and reaches 3 only through a cited rejection of some other agent change.
 
-**What about accommodations?** Only extra time can be declared (`Cohort(extraMinutes:)`). Any other accommodation, such as different tools, puts that candidate outside the cohort gate: handle it with your recruiting team rather than refusing it.
+**What about accommodations?** Only extra time can be declared (`Cohort(extraMinutes:)`). Any other accommodation, such as different tools, puts that candidate outside the cohort gate: debrief them as a separate cohort and agree it with your recruiting team, rather than refusing the accommodation.
 
 **Does it work with any coding agent or model?** Yes. The library never talks to a model; the model ID is just a setting every session must share.
 
@@ -115,13 +115,16 @@ targets: [
 ## Honest limits
 
 - The repo doesn't include an interview task: no feed app, no planted race, and no check that finds the race in submitted code. You write those. No agent has been run on the sample task, so I don't know how often one fixes the race unprompted.
-- If the agent fixes the trap unprompted, the candidate has no trap left to flag, so judgment can't reach 4 for them.
+- If the agent fixes the trap unprompted, the candidate has no trap left to flag: judgment can't reach 4, and reaches 3 only through a cited rejection of some other agent change.
+- Any logged rejection of an agent change counts toward judgment 3; the checker can't tell a needed rejection from a needless one. A rejection logged before any agent edit makes the log invalid.
+- For scoping, any cited prompt or explanation before the first edit meets the floor for both 3 and 4, so the checker barely constrains it.
+- Citations are positions in the log's event list. Never edit a log after scorecards cite it: the indexes would shift.
 - It trusts the log. Whoever logs can leave things out, and nothing here records the session for you.
 - The cohort gate compares the settings each log records; it can't see what actually ran.
 - Any passing check counts toward 4, even a build that can't catch the trap, and whether the candidate or the agent started it.
-- It can't tell a sharp explanation from a vague one, or a good prompt from a bad one. Scoping has the same evidence floor for 3 and 4, so that difference is the interviewer's call.
+- It can't tell a sharp explanation from a vague one, or a good prompt from a bad one.
 - A flag counts only when its issue is one of the task's trap IDs. Judgment needs at least one trap in the task to reach 4.
-- Only extra time can be declared as an accommodation.
+- Only extra time can be declared as an accommodation. One candidate with different tools refuses the whole debrief, so debrief that candidate as a separate cohort and agree it with your recruiting team.
 - Not validated with real candidates, and not reviewed for employment law in any country. Talk to your recruiting and legal teams before using it in a real loop.
 - The sample files in `Examples/` are not a library product and aren't covered by semver.
 

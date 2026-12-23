@@ -68,6 +68,14 @@ final class LogValidatorTests: XCTestCase {
         XCTAssertEqual(LogValidator.problems(in: F.log([], config: c), for: F.task), [.wrongTask])
     }
 
+    func testARejectionNeedsAnEarlierAgentEdit() {
+        XCTAssertEqual(LogValidator.problems(in: F.log([.rejected(note: "r"), F.agentEdit]), for: F.task),
+                       [.rejectionBeforeAgentEdit(event: 0)])
+        XCTAssertEqual(LogValidator.problems(in: F.log([F.candidateEdit, .rejected(note: "r")]), for: F.task),
+                       [.rejectionBeforeAgentEdit(event: 1)], "a candidate edit isn't an agent change")
+        XCTAssertEqual(LogValidator.problems(in: F.log([F.agentEdit, .rejected(note: "r")]), for: F.task), [])
+    }
+
     func testUnknownTrapInSubmission() {
         XCTAssertEqual(LogValidator.problems(in: F.log([], traps: ["race", "nope"]), for: F.task),
                        [.unknownTrap("nope")])

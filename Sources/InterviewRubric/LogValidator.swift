@@ -15,6 +15,8 @@ public enum LogProblem: Hashable, Sendable {
     case wrongTask
     /// `trapsInSubmission` names a trap the task doesn't have.
     case unknownTrap(String)
+    /// A rejection logged before any agent edit: there was nothing to reject.
+    case rejectionBeforeAgentEdit(event: Int)
 }
 
 public enum LogValidator {
@@ -32,7 +34,13 @@ public enum LogValidator {
         guard !log.events.isEmpty else { return found + [.noEvents] }
 
         var submission: Int?
+        var sawAgentEdit = false
         for (i, event) in log.events.enumerated() {
+            switch event.kind {
+            case .agentEdit: sawAgentEdit = true
+            case .rejected where !sawAgentEdit: found.append(.rejectionBeforeAgentEdit(event: i))
+            default: break
+            }
             let m = event.minute
             if !m.isFinite || m < 0 || m > Double(box) {
                 found.append(.badMinute(event: i))

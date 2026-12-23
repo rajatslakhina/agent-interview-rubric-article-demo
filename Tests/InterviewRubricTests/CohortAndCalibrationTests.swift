@@ -8,21 +8,21 @@ final class CohortTests: XCTestCase {
         let base = F.config
         XCTAssertEqual(base.differences(from: base), [])
         var c = base; c.model = "x"
-        XCTAssertEqual(c.differences(from: base), ["model"])
+        XCTAssertEqual(c.differences(from: base), [.model])
         c = base; c.effort = "high"
-        XCTAssertEqual(c.differences(from: base), ["effort"])
+        XCTAssertEqual(c.differences(from: base), [.effort])
         c = base; c.timeBoxMinutes = 60
-        XCTAssertEqual(c.differences(from: base), ["timeBoxMinutes"])
+        XCTAssertEqual(c.differences(from: base), [.timeBoxMinutes])
         c = base; c.taskID = "u"
-        XCTAssertEqual(c.differences(from: base), ["taskID"])
+        XCTAssertEqual(c.differences(from: base), [.taskID])
         c = base; c.taskRevision = "r2"
-        XCTAssertEqual(c.differences(from: base), ["taskRevision"])
+        XCTAssertEqual(c.differences(from: base), [.taskRevision])
         c = base; c.tools = ["edit", "read"]
         XCTAssertEqual(c.differences(from: base), [], "tool order doesn't matter")
         c.tools = ["read"]
-        XCTAssertEqual(c.differences(from: base), ["tools"])
+        XCTAssertEqual(c.differences(from: base), [.tools])
         c = base; c.model = "x"; c.tools = []
-        XCTAssertEqual(c.differences(from: base), ["model", "tools"])
+        XCTAssertEqual(c.differences(from: base), [.model, .tools])
     }
 
     func testSampleCohortIsRefusedWithEveryReason() throws {
@@ -41,10 +41,10 @@ final class CohortTests: XCTestCase {
         ])
         XCTAssertEqual(result, .refused([
             .rejectedScorecard(candidate: "C-104", interviewer: "Interviewer A"),
-            .configMismatch(candidate: "C-117", fields: ["effort"]),
+            .configMismatch(candidate: "C-117", fields: [.effort]),
             .rejectedScorecard(candidate: "C-117", interviewer: "Interviewer B")
         ]))
-        XCTAssertEqual(ReportText.describe(Cohort.Problem.configMismatch(candidate: "C-117", fields: ["effort"])),
+        XCTAssertEqual(ReportText.describe(Cohort.Problem.configMismatch(candidate: "C-117", fields: [.effort])),
                        "C-117 ran with different settings: effort")
     }
 
@@ -95,19 +95,40 @@ final class CohortTests: XCTestCase {
         let log = F.log([F.prompt], config: longer)
         let entry = CohortEntry(log: log, cards: [F.fullCard([])])
         XCTAssertEqual(Cohort(config: F.config, task: F.task).debrief([entry]),
-                       .refused([.configMismatch(candidate: "C-1", fields: ["timeBoxMinutes"])]))
+                       .refused([.configMismatch(candidate: "C-1", fields: [.timeBoxMinutes])]))
         guard case .debrief = Cohort(config: F.config, task: F.task, extraMinutes: ["C-1": 15]).debrief([entry])
         else { return XCTFail("15 extra minutes on a 45-minute box is 60") }
         XCTAssertEqual(Cohort(config: F.config, task: F.task, extraMinutes: ["C-1": 14]).debrief([entry]),
-                       .refused([.configMismatch(candidate: "C-1", fields: ["timeBoxMinutes"])]))
+                       .refused([.configMismatch(candidate: "C-1", fields: [.timeBoxMinutes])]))
         XCTAssertEqual(Cohort(config: F.config, task: F.task, extraMinutes: ["C-9": 15]).debrief([entry]),
-                       .refused([.configMismatch(candidate: "C-1", fields: ["timeBoxMinutes"])]),
+                       .refused([.configMismatch(candidate: "C-1", fields: [.timeBoxMinutes])]),
                        "extra time is per candidate")
         var otherModel = longer
         otherModel.model = "other"
         let entry2 = CohortEntry(log: F.log([F.prompt], config: otherModel), cards: [F.fullCard([])])
         XCTAssertEqual(Cohort(config: F.config, task: F.task, extraMinutes: ["C-1": 15]).debrief([entry2]),
-                       .refused([.configMismatch(candidate: "C-1", fields: ["model"])]))
+                       .refused([.configMismatch(candidate: "C-1", fields: [.model])]))
+    }
+
+    func testCohortTimeBoxBounds() {
+        func result(box: Int, extra: Int? = nil) -> Cohort.Outcome {
+            var c = F.config
+            c.timeBoxMinutes = box
+            let extraMinutes = extra.map { ["C-1": $0] } ?? [:]
+            return Cohort(config: c, task: F.task, extraMinutes: extraMinutes)
+                .debrief([CohortEntry(log: SessionLog(candidateID: "C-1", config: c,
+                                                      events: [SessionEvent(minute: 0, kind: .submitted)],
+                                                      trapsInSubmission: []),
+                                      cards: [F.fullCard([])])])
+        }
+        guard case .debrief = result(box: 1) else { return XCTFail("1 minute is allowed") }
+        guard case .debrief = result(box: 10_000) else { return XCTFail("10,000 minutes is allowed") }
+        XCTAssertEqual(result(box: 0), .refused([.invalidTimeBox(0), .invalidLog(candidate: "C-1", problems: [.badTimeBox(0)])]))
+        guard case .refused(let p) = result(box: 10_001) else { return XCTFail() }
+        XCTAssertEqual(p.first, .invalidTimeBox(10_001))
+        guard case .refused(let q) = result(box: Int.max, extra: 600) else { return XCTFail("no overflow trap") }
+        XCTAssertEqual(q.first, .invalidTimeBox(Int.max))
+        XCTAssertEqual(ReportText.describe(Cohort.Problem.invalidTimeBox(0)), "the cohort's time box of 0 minutes is outside 1–10,000")
     }
 
     func testAccommodationBounds() {

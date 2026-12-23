@@ -55,6 +55,7 @@ public enum ReportText {
         case .eventAfterSubmission(let i): return "event \(i) comes after the submission"
         case .wrongTask: return "the log is for a different task or task revision"
         case .unknownTrap(let id): return "trap \"\(id)\" isn't in the task"
+        case .rejectionBeforeAgentEdit(let i): return "event \(i) rejects an agent change before the agent edited anything"
         }
     }
 
@@ -64,6 +65,8 @@ public enum ReportText {
             return "the cohort settings name a different task or revision"
         case .noCandidates:
             return "no candidates to debrief"
+        case .invalidTimeBox(let minutes):
+            return "the cohort's time box of \(minutes) minutes is outside 1–10,000"
         case .duplicateScorecard(let id, let interviewer):
             return "\(interviewer) has more than one scorecard for \(id)"
         case .duplicateCandidate(let id):
@@ -71,7 +74,7 @@ public enum ReportText {
         case .invalidAccommodation(let id, let minutes):
             return "\(id)'s extra time of \(minutes) minutes is outside 1–600"
         case .configMismatch(let id, let fields):
-            return "\(id) ran with different settings: " + fields.joined(separator: ", ")
+            return "\(id) ran with different settings: " + fields.map(\.rawValue).joined(separator: ", ")
         case .invalidLog(let id, let problems):
             return "\(id)'s log can't be scored: " + problems.map(describe).joined(separator: "; ")
         case .noScorecards(let id):
